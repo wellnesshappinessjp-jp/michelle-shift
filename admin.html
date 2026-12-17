@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<title>ミシェル シフト希望（管理）</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif; color: #2b2b2b; background: #f6f4f1; font-size: 14px; line-height: 1.5; }
+  header { background: #fff; padding: 16px; border-bottom: 1px solid #e6e1da; }
+  h1 { font-size: 18px; margin: 0 0 2px; }
+  h2 { font-size: 15px; margin: 0 0 8px; }
+  .sub { font-size: 12px; color: #6b655e; }
+  .wrap { padding: 0 12px 40px; }
+  .box { background: #fff; border-radius: 10px; margin-top: 12px; padding: 12px; border: 1px solid #e6e1da; }
+  .kpi { display: flex; gap: 8px; margin-top: 12px; }
+  .kpi div { flex: 1; background: #fff; border: 1px solid #e6e1da; border-radius: 10px; padding: 8px 10px; }
+  .kpi b { display: block; font-size: 18px; }
+  .kpi span { font-size: 11px; color: #6b655e; }
+  .who { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid #f0ebe4; font-size: 13px; }
+  .who:last-child { border-bottom: 0; }
+  .chip { width: 12px; height: 12px; border-radius: 3px; flex: none; border: 1px solid rgba(0,0,0,.1); }
+  .nm { width: 44px; font-weight: 700; }
+  .ok { color: #2f6b3a; } .ng { color: #b5523b; font-weight: 700; } .muted { color: #8a847c; }
+  .wish { font-size: 12px; color: #4a4540; background: #f6f4f1; border-radius: 6px; padding: 4px 8px; margin: 2px 0 6px 20px; }
+  .iss { font-size: 13px; padding: 6px 0; border-bottom: 1px solid #f0ebe4; }
+  .lv { font-size: 11px; padding: 1px 6px; border-radius: 4px; margin-right: 6px; }
+  .lv.j { background: #fdecea; color: #a33; } .lv.w { background: #fff4d6; color: #7a5a00; } .lv.i { background: #eef1f5; color: #4a5a70; }
+  .day { display: flex; gap: 8px; padding: 6px 0; border-bottom: 1px solid #f0ebe4; }
+  .dl { width: 46px; flex: none; font-size: 12px; }
+  .dl b { font-size: 14px; display: block; }
+  .dl.we b { color: #c0392b; }
+  .sl { display: flex; flex-wrap: wrap; gap: 4px; }
+  .s { font-size: 11px; padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(0,0,0,.08); }
+  .s.off { background: #999 !important; color: #fff; text-decoration: line-through; }
+  .s.none { background: #fff !important; color: #c00; border: 1px dashed #c00; }
+  .s.add { outline: 2px solid #6d5a4b; }
+  .closed { color: #888; font-size: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  td, th { padding: 4px 6px; border-bottom: 1px solid #f0ebe4; text-align: right; }
+  td:first-child, th:first-child { text-align: left; }
+  .btn { width: 100%; margin-top: 12px; padding: 12px; font-size: 15px; font-weight: 700; border: 0; border-radius: 10px; background: #6d5a4b; color: #fff; }
+  .note { font-size: 12px; color: #6b655e; margin-top: 6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">シフト案（管理用）</h1>
+  <div class="sub" id="deadline"></div>
+</header>
+<div class="wrap">
+  <div class="kpi">
+    <div><b id="kLessons">-</b><span>レッスン本数</span></div>
+    <div><b id="kPay">-</b><span>業務委託の報酬見込み</span></div>
+    <div><b id="kJudge">-</b><span>要判断</span></div>
+  </div>
+  <div class="box"><h2>入力の状況</h2><div id="subs"></div></div>
+  <div class="box"><h2>確認してほしいこと</h2><div id="issues"></div></div>
+  <div class="box"><h2>シフト案</h2><div id="draft"></div></div>
+  <div class="box"><h2>本数と報酬</h2><table id="counts"></table></div>
+  <button class="btn" onclick="gen()">この案をシートに書き出す</button>
+  <div class="note">「YYYY_M月シフト（案）」タブに、今のシフト表と同じ形で書き出します。hacomono への登録は今までどおり人が行います。</div>
+</div>
+<script>
+// Google の外（GitHub Pages）から、シフト希望の表を読み書きする口。
+// Google の Cookie は送らない（credentials: 'omit'）ので、スマホの Google ログイン状態に左右されない。
+// キー・名前・希望はこのファイルに書かない。キーは開いたURLの ?k= だけから読む。
+var EXEC_URL = 'https://script.google.com/macros/s/AKfycbx9rg2lWmREr8IAnHWstIWg01vM5JNVFvimNcz3kUh6dCooWDH8DpPrzPnBvUHVp9b-/exec';
+(function () {
+  var FNS = ['api_staffView', 'api_saveRequest', 'api_adminView', 'api_generate'];
+  function Runner(ok, ng) { this._ok = ok; this._ng = ng; }
+  Runner.prototype.withSuccessHandler = function (f) { return new Runner(f, this._ng); };
+  Runner.prototype.withFailureHandler = function (f) { return new Runner(this._ok, f); };
+  FNS.forEach(function (fn) {
+    Runner.prototype[fn] = function () {
+      var ok = this._ok || function () {};
+      var ng = this._ng || function (e) { alert(e.message); };
+      call(fn, Array.prototype.slice.call(arguments), 0, ok, ng);
+    };
+  });
+  function call(fn, args, tries, ok, ng) {
+    fetch(EXEC_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ fn: fn, args: args }),
+      credentials: 'omit', cache: 'no-store', redirect: 'follow'
+    }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (d) {
+      if (d && d.ok) ok(d.result);
+      else ng(new Error((d && d.error) || '読み込めませんでした。もう一度開いてください。'));
+    }, function () {
+      // 通信の失敗は1回だけやり直す（保存は同じ内容で入れ替えるだけなので、やり直しても二重にならない）
+      if (tries < 1) setTimeout(function () { call(fn, args, tries + 1, ok, ng); }, 1500);
+      else ng(new Error('通信できませんでした。電波の良いところで、もう一度開いてください。'));
+    });
+  }
+  window.google = { script: { run: new Runner() } };
+})();
+</script>
+<script>
+var K = new URLSearchParams(location.search).get('k') || '';
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function yen(n) { return Number(n || 0).toLocaleString() + '円'; }
+function load() {
+  google.script.run.withSuccessHandler(draw).withFailureHandler(function (e) { alert(e.message || e); }).api_adminView(K);
+}
+function draw(v) {
+  var d = v.draft;
+  var color = {};
+  v.staff.forEach(function (s) { color[s.name] = s.lessonColor || s.color; });
+  document.getElementById('title').textContent = v.year + '年' + v.month + '月 シフト案（管理用）';
+  document.getElementById('deadline').textContent = '入力の締め切り：' + v.deadlineText + (v.open ? '（受付中）' : '（締め切り済み）');
+  document.getElementById('kLessons').textContent = d.totals.lessons + '本';
+  document.getElementById('kPay').textContent = yen(d.contractorPay);
+  document.getElementById('kJudge').textContent = d.issues.filter(function (x) { return x.level === '要判断'; }).length + '件';
+
+  var done = v.staff.filter(function (s) { return s.inputRequired && s.submittedAt; }).length;
+  var need = v.staff.filter(function (s) { return s.inputRequired; }).length;
+  document.getElementById('subs').innerHTML = '<div class="sub">入力済み ' + done + ' / ' + need + '人</div>' + v.staff.map(function (s) {
+    var st = !s.inputRequired ? '<span class="muted">入力なしで型どおり</span>' : (s.submittedAt ? '<span class="ok">入力済み ' + esc(s.submittedAt.slice(5)) + '</span>　希望 ' + s.requests + '件' : '<span class="ng">未入力</span>');
+    return '<div class="who"><span class="chip" style="background:' + esc(s.color) + '"></span><span class="nm">' + esc(s.name) + '</span>' + st + '</div>'
+      + (s.wish ? '<div class="wish">変更希望：' + esc(s.wish) + '</div>' : '') + (s.other ? '<div class="wish">' + esc(s.other) + '</div>' : '');
+  }).join('');
+
+  var cls = { '要判断': 'j', '警告': 'w', 'お知らせ': 'i' };
+  document.getElementById('issues').innerHTML = d.issues.length ? d.issues.map(function (x) {
+    return '<div class="iss"><span class="lv ' + cls[x.level] + '">' + x.level + '</span>' + esc(x.text) + '</div>';
+  }).join('') : '<div class="muted">ありません</div>';
+
+  document.getElementById('draft').innerHTML = d.days.map(function (day) {
+    var we = day.wdIndex === 0 || day.wdIndex === 6 || day.isHoliday;
+    var lab = '<div class="dl' + (we ? ' we' : '') + '"><b>' + v.month + '/' + day.d + '</b>' + day.wd + (day.isHoliday ? '・祝' : '') + '</div>';
+    if (day.isClosed) return '<div class="day">' + lab + '<div class="closed">休館日</div></div>';
+    var ss = day.slots.filter(Boolean).map(function (s) {
+      var t = s.start + ' ' + s.prog + (s.trial ? 'T' : '');
+      if (s.status === '休講') return '<span class="s off">' + esc(t) + ' 休講</span>';
+      if (s.status === '空き') return '<span class="s none">' + esc(t) + ' 未定</span>';
+      return '<span class="s' + (s.status === '追加' ? ' add' : '') + '" style="background:' + esc(color[s.staff] || '#fff') + '">' + esc(t) + ' ' + esc(s.staff) + '</span>';
+    }).join('');
+    return '<div class="day">' + lab + '<div class="sl">' + (ss || '<span class="closed">枠なし</span>') + '</div></div>';
+  }).join('');
+
+  document.getElementById('counts').innerHTML = '<tr><th>名前</th><th>本数</th><th>報酬</th></tr>' + v.staff.map(function (s) {
+    return '<tr><td><span class="chip" style="display:inline-block;vertical-align:-1px;background:' + esc(s.color) + '"></span> ' + esc(s.name) + '</td><td>' + s.count + '</td><td>' + (s.pay ? yen(s.pay) : '-') + '</td></tr>';
+  }).join('') + '<tr><th>業務委託 合計</th><th>' + d.contractorCount + '</th><th>' + yen(d.contractorPay) + '</th></tr>';
+}
+function gen() {
+  if (!confirm('シフト案のタブを書き出します。同じ名前のタブがあれば作り直します。よろしいですか？')) return;
+  google.script.run.withSuccessHandler(function (r) {
+    alert('「' + r.sheetName + '」を作りました。要判断 ' + r.needDecision + '件、警告 ' + r.warnings + '件です。');
+  }).withFailureHandler(function (e) { alert(e.message || e); }).api_generate(K);
+}
+load();
+</script>
+</body>
+</html>
