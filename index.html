@@ -196,7 +196,7 @@ function load() {
   }).withFailureHandler(showErr).api_staffView(K);
 }
 
-function setSent(at) { sentAt = at; var st = document.getElementById('status'); st.textContent = '送信済み（' + at + '）'; st.className = 'status done'; }
+function setSent(at) { sentAt = at; var st = document.getElementById('status'); st.textContent = '送信済み（' + at + '）' + (V && V.open ? '・締め切りまで直せます' : ''); st.className = 'status done'; }
 
 /* ---------- 画面 ---------- */
 function render() {
@@ -220,12 +220,12 @@ function render() {
     bar.innerHTML = '<button class="back" onclick="go(1)">戻る</button><button class="next" onclick="go(3)">次へ</button>';
   } else if (step === 3) {
     m.innerHTML = '<div class="q">この内容で送ります</div>'
-      + '<div class="hint">間違いがないか確かめてください。直すときは「戻る」で戻れます。</div>'
+      + '<div class="hint">間違いがないか確かめてください。直すときは「戻る」で戻れます。送ったあとも、締め切りまでは何度でも直せます。</div>'
       + summaryLists(false)
-      + '<div class="list"><h3>本部への連絡（なくても大丈夫です）</h3><div class="sub" style="margin-bottom:6px">来月以降のいつもの担当を変えたい、などがあれば書いてください。</div><textarea id="note" oninput="NOTE=this.value;dirty=true">' + esc(NOTE) + '</textarea></div>';
+      + '<div class="list"><h3>本部への連絡（なくても大丈夫です）</h3><div class="sub" style="margin-bottom:6px">一部だけ休みたい時間、未確定の予定、代わりに入れる日、来月以降の担当変更の希望などがあれば書いてください。</div><textarea id="note" oninput="NOTE=this.value;dirty=true">' + esc(NOTE) + '</textarea></div>';
     bar.innerHTML = '<button class="back" onclick="go(2)">戻る</button><button class="next" id="send" onclick="save()"' + (V.open ? '' : ' disabled') + '>この内容で送る</button>';
   } else {
-    m.innerHTML = (sentAt ? '<div class="done"><div class="ok">✓</div><h2>送信できました</h2><div class="sub">' + esc(sentAt) + ' に受け付けました。' + (V.open ? '<br>締め切りまでは何度でも直せます。' : '') + '</div></div>'
+    m.innerHTML = (sentAt ? '<div class="done"><div class="ok">✓</div><h2>送信できました</h2><div class="sub">' + esc(sentAt) + ' に受け付けました。' + (V.open ? '<br>締め切り（' + esc(V.deadlineText) + '）までは何度でも直せます。<br>直して送り直すと、前に送った内容と入れ替わります。' : '') + '</div></div>'
       : '<div class="done"><h2>入力はありません</h2></div>')
       + summaryLists(true);
     bar.innerHTML = V.open ? '<button class="next" onclick="go(1)">内容を直す</button>' : '';
