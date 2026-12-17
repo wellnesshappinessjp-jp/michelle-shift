@@ -123,7 +123,7 @@ function draw(v) {
   document.getElementById('subs').innerHTML = '<div class="sub">入力済み ' + done + ' / ' + need + '人</div>' + v.staff.map(function (s) {
     var st = !s.inputRequired ? '<span class="muted">入力なしで型どおり</span>' : (s.submittedAt ? '<span class="ok">入力済み ' + esc(s.submittedAt.slice(5)) + '</span>　希望 ' + s.requests + '件' : '<span class="ng">未入力</span>');
     return '<div class="who"><span class="chip" style="background:' + esc(s.color) + '"></span><span class="nm">' + esc(s.name) + '</span>' + st + '</div>'
-      + (s.wish ? '<div class="wish">変更希望：' + esc(s.wish) + '</div>' : '') + (s.other ? '<div class="wish">' + esc(s.other) + '</div>' : '');
+      + (s.wish ? '<div class="wish">追加で出られる日時：' + esc(s.wish) + '</div>' : '') + (s.other ? '<div class="wish">' + esc(s.other) + '</div>' : '');
   }).join('');
 
   var cls = { '要判断': 'j', '警告': 'w', 'お知らせ': 'i' };
