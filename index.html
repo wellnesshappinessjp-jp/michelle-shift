@@ -98,7 +98,7 @@
   <h1 id="title">シフト希望の入力</h1>
   <div class="status" id="status">まだ送っていません</div>
 </header>
-<div id="locked" class="locked" style="display:none">締め切りを過ぎたので、ここからは変えられません。変更はあやかさんに直接連絡してください。</div>
+<div id="locked" class="locked" style="display:none">締め切りを過ぎたので、ここからは変えられません。変更は本部に直接連絡してください。</div>
 <div class="steps" id="steps"><div>① 休み</div><div>② 追加</div><div>③ 送る</div></div>
 <div id="msg" class="msg"></div>
 <main id="main"><p class="hint">読み込み中…</p></main>
@@ -222,7 +222,7 @@ function render() {
     m.innerHTML = '<div class="q">この内容で送ります</div>'
       + '<div class="hint">間違いがないか確かめてください。直すときは「戻る」で戻れます。</div>'
       + summaryLists(false)
-      + '<div class="list"><h3>あやかさんへの連絡（なくても大丈夫です）</h3><div class="sub" style="margin-bottom:6px">来月以降のいつもの担当を変えたい、などがあれば書いてください。</div><textarea id="note" oninput="NOTE=this.value;dirty=true">' + esc(NOTE) + '</textarea></div>';
+      + '<div class="list"><h3>本部への連絡（なくても大丈夫です）</h3><div class="sub" style="margin-bottom:6px">来月以降のいつもの担当を変えたい、などがあれば書いてください。</div><textarea id="note" oninput="NOTE=this.value;dirty=true">' + esc(NOTE) + '</textarea></div>';
     bar.innerHTML = '<button class="back" onclick="go(2)">戻る</button><button class="next" id="send" onclick="save()"' + (V.open ? '' : ' disabled') + '>この内容で送る</button>';
   } else {
     m.innerHTML = (sentAt ? '<div class="done"><div class="ok">✓</div><h2>送信できました</h2><div class="sub">' + esc(sentAt) + ' に受け付けました。' + (V.open ? '<br>締め切りまでは何度でも直せます。' : '') + '</div></div>'
@@ -237,7 +237,7 @@ function go(n) { step = n; render(); }
 function summaryLists(withNote) {
   var nOff = offDays(), nAdd = addDays();
   return ((nOff + nAdd) ? '' : '<div class="list big">休みなし・いつもどおり出られます</div>') + (nOff ? listOff() : '') + (nAdd ? listAdd() : '')
-    + (withNote && NOTE ? '<div class="list"><h3>あやかさんへの連絡</h3>' + esc(NOTE).replace(/\n/g, '<br>') + '</div>' : '');
+    + (withNote && NOTE ? '<div class="list"><h3>本部への連絡</h3>' + esc(NOTE).replace(/\n/g, '<br>') + '</div>' : '');
 }
 
 function calendar(mode) {
