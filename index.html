@@ -113,7 +113,7 @@
 // キー・名前・希望はこのファイルに書かない。キーは開いたURLの ?k= だけから読む。
 var EXEC_URL = 'https://script.google.com/macros/s/AKfycbx9rg2lWmREr8IAnHWstIWg01vM5JNVFvimNcz3kUh6dCooWDH8DpPrzPnBvUHVp9b-/exec';
 (function () {
-  var FNS = ['api_staffView', 'api_saveRequest', 'api_adminView', 'api_generate'];
+  var FNS = ['api_staffView', 'api_saveRequest', 'api_adminView', 'api_generate', 'api_saveMonth'];
   function Runner(ok, ng) { this._ok = ok; this._ng = ng; }
   Runner.prototype.withSuccessHandler = function (f) { return new Runner(f, this._ng); };
   Runner.prototype.withFailureHandler = function (f) { return new Runner(this._ok, f); };

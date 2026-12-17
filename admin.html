@@ -46,6 +46,12 @@
   .kx { display: block; font-size: 11px; color: #6b655e; margin-top: 2px; }
   .flow { margin: 0; padding-left: 1.3em; font-size: 13px; }
   .flow li { margin: 6px 0; }
+  .set { padding: 8px 0; border-bottom: 1px solid #f0ebe4; font-size: 13px; }
+  .set:last-of-type { border-bottom: 0; }
+  .set label { display: block; font-weight: 700; margin-bottom: 4px; }
+  .set select, .set input { font-size: 15px; padding: 6px 8px; border: 1px solid #cfc7bd; border-radius: 6px; background: #fff; margin-right: 6px; }
+  .set input { width: 80px; }
+  .btn2 { width: 100%; margin-top: 10px; padding: 10px; font-size: 14px; font-weight: 700; border: 0; border-radius: 8px; background: #8a7666; color: #fff; }
 </style>
 </head>
 <body>
@@ -56,14 +62,17 @@
 <div class="wrap">
   <div class="kpi">
     <div><b id="kLessons">-</b><span>実施予定のレッスン（担当が決まっている本数）</span><span id="kLessons2" class="kx"></span></div>
-    <div><b id="kPay">-</b><span>業務委託の報酬見込み</span></div>
+    <div><b id="kPay">-</b><span>業務委託の報酬見込み</span><span id="kTravel" class="kx"></span></div>
     <div><b id="kJudge">-</b><span>要判断</span></div>
   </div>
   <div class="box"><h2>入力の状況</h2><div id="subs"></div></div>
   <div class="box"><h2>確認してほしいこと</h2><div id="issues"></div></div>
+  <div class="box"><h2>この月の設定</h2><div id="month"></div>
+    <button class="btn2" onclick="saveMonth()">この月の設定を保存する</button>
+    <div class="note">保存すると、シフト案とスタッフの入力画面に出る担当がすぐ変わります。祝日の土日型の午前の枠は担当を決めず空き枠にします（担当できる人を確かめて確定してください）。平日型は、その曜日のいつもの型です。</div></div>
   <div class="box"><h2>シフト案</h2><div id="draft"></div></div>
   <div class="box"><h2>本数と報酬</h2><table id="counts"></table>
-    <div class="note">報酬の見込み＝担当本数×1本あたりの単価（スタッフタブの「単価」、土日は「土日単価」がある人はその金額）。参加人数で変わる人（2,000円＋参加1名200円）は、これまでの平均参加人数で出した1本あたりの目安です。参加人数による増減、入会のインセンティブ、交通費、源泉徴収は入っていません。シフトを比べるための目安で、支払額は今までどおり報酬計算で決めます。</div></div>
+    <div class="note">報酬の見込み＝担当本数×1本あたりの単価（スタッフタブの「単価」、土日は「土日単価」がある人はその金額）。参加人数で変わる人（2,000円＋参加1名200円）は、これまでの平均参加人数で出した1本あたりの目安です。参加人数による増減、入会のインセンティブ、源泉徴収は入っていません。交通費は報酬とは別に、担当のある日数×1日あたりの交通費（スタッフタブの「交通費（1日）」）で出しています。固定枠＝その月の型どおりの本数で、最低本数として使います（休み希望で減った分は警告しません）。シフトを比べるための目安で、支払額は今までどおり報酬計算で決めます。</div></div>
   <div class="box"><h2>これからの流れ（管理側の操作）</h2><ol class="flow">
     <li><b>〜10日 23:59　入力の受付</b><br>未入力の人は上の「入力の状況」で分かります。締め切り前の知らせは、あやかさんがグループLINEで1通送ります（文案はClaudeが作ります。自動のLINE送信は今はオフ）。</li>
     <li><b>11日　空き枠の募集を始める</b><br>この画面に「空き枠を確定して募集を始める」ボタンを付けます（1月11日までに用意）。押すと、空き枠がスタッフの入力画面に出て応募できるようになります。あやかさんはグループLINEで募集開始を知らせます。</li>
@@ -80,7 +89,7 @@
 // キー・名前・希望はこのファイルに書かない。キーは開いたURLの ?k= だけから読む。
 var EXEC_URL = 'https://script.google.com/macros/s/AKfycbx9rg2lWmREr8IAnHWstIWg01vM5JNVFvimNcz3kUh6dCooWDH8DpPrzPnBvUHVp9b-/exec';
 (function () {
-  var FNS = ['api_staffView', 'api_saveRequest', 'api_adminView', 'api_generate'];
+  var FNS = ['api_staffView', 'api_saveRequest', 'api_adminView', 'api_generate', 'api_saveMonth'];
   function Runner(ok, ng) { this._ok = ok; this._ng = ng; }
   Runner.prototype.withSuccessHandler = function (f) { return new Runner(f, this._ng); };
   Runner.prototype.withFailureHandler = function (f) { return new Runner(this._ok, f); };
@@ -128,6 +137,8 @@ function draw(v) {
   document.getElementById('kLessons').textContent = d.totals.lessons + '本';
   document.getElementById('kLessons2').textContent = 'ほかに空き枠 ' + (d.totals.open || 0) + '本・休講 ' + (d.totals.cancel || 0) + '本（全部で ' + (d.totals.slots || d.totals.lessons) + '枠）';
   document.getElementById('kPay').textContent = yen(d.contractorPay);
+  document.getElementById('kTravel').textContent = '別に交通費 ' + yen(d.contractorTravel || 0);
+  drawMonth(v.monthSettings || { maxes: [], holidays: [] });
   document.getElementById('kJudge').textContent = d.issues.filter(function (x) { return x.level === '要判断'; }).length + '件';
 
   var done = v.staff.filter(function (s) { return s.inputRequired && s.submittedAt; }).length;
@@ -156,10 +167,35 @@ function draw(v) {
     return '<div class="day">' + lab + '<div class="sl">' + (ss || '<span class="closed">枠なし</span>') + '</div></div>';
   }).join('');
 
-  document.getElementById('counts').innerHTML = '<tr><th>名前</th><th>本数</th><th>1本</th><th>報酬</th></tr>' + v.staff.map(function (s) {
+  document.getElementById('counts').innerHTML = '<tr><th>名前</th><th>本数</th><th>固定枠</th><th>1本</th><th>報酬</th><th>交通費</th></tr>' + v.staff.map(function (s) {
     var r = s.contractor === false ? '-' : (Number(s.rate || 0).toLocaleString() + (s.rateWeekend ? '<br><span class="muted">土日 ' + Number(s.rateWeekend).toLocaleString() + '</span>' : ''));
-    return '<tr><td><span class="chip" style="display:inline-block;vertical-align:-1px;background:' + esc(s.color) + '"></span> ' + esc(s.name) + '</td><td>' + s.count + '</td><td>' + r + '</td><td>' + (s.pay ? yen(s.pay) : '-') + '</td></tr>';
-  }).join('') + '<tr><th>業務委託 合計</th><th>' + d.contractorCount + '</th><th></th><th>' + yen(d.contractorPay) + '</th></tr>';
+    var tv = s.travel ? yen(s.travel) + '<br><span class="muted">' + s.workDays + '日×' + Number(s.travelPerDay).toLocaleString() + '</span>' : '-';
+    var fx = s.fixed + (s.lostOwn ? '<br><span class="muted">休み希望 −' + s.lostOwn + '</span>' : '');
+    return '<tr><td><span class="chip" style="display:inline-block;vertical-align:-1px;background:' + esc(s.color) + '"></span> ' + esc(s.name) + '</td><td>' + s.count + '</td><td>' + fx + '</td><td>' + r + '</td><td>' + (s.pay ? yen(s.pay) : '-') + '</td><td>' + tv + '</td></tr>';
+  }).join('') + '<tr><th>業務委託 合計</th><th>' + d.contractorCount + '</th><th></th><th></th><th>' + yen(d.contractorPay) + '</th><th>' + yen(d.contractorTravel || 0) + '</th></tr>';
+}
+var MONTH = null;
+function drawMonth(ms) {
+  MONTH = ms;
+  var h = ms.maxes.map(function (m, i) {
+    return '<div class="set"><label>' + esc(m.name) + 'さんのこの月の上限本数</label><input id="mx' + i + '" inputmode="numeric" value="' + esc(m.value) + '" placeholder="未入力">本'
+      + '<div class="note">固定枠は ' + m.fixed + '本' + (m.value === '' ? (m.staffTabMax !== '' && m.staffTabMax !== undefined ? '。未入力のあいだはスタッフタブの ' + esc(m.staffTabMax) + '本で作ります' : '') : '') + '。はなまるの勤務を確かめて入れてください。</div></div>';
+  }).join('');
+  h += ms.holidays.map(function (x, i) {
+    function opt(v, t, cur) { return '<option value="' + v + '"' + (v === cur ? ' selected' : '') + '>' + t + '</option>'; }
+    return '<div class="set"><label>' + Number(x.date.slice(5, 7)) + '/' + x.d + '（' + esc(x.wd) + '・祝）の型' + (x.type ? '' : '　<span class="ng">未選択</span>') + '</label>'
+      + '<select id="ht' + i + '">' + opt('', '選んでいない', x.type) + opt('土日型', '土日型（午前 9:00・10:15・11:30）', x.type) + opt('平日型', '平日型（いつもの' + esc(x.wd) + '曜の型）', x.type) + '</select>'
+      + '<select id="hn' + i + '">' + opt('あり', '夜の枠あり', x.night) + opt('なし', '夜の枠なし', x.night) + '</select></div>';
+  }).join('');
+  document.getElementById('month').innerHTML = h || '<div class="muted">この月に設定することはありません</div>';
+}
+function saveMonth() {
+  if (!MONTH) return;
+  var p = { maxes: {}, holidays: {} };
+  MONTH.maxes.forEach(function (m, i) { p.maxes[m.name] = document.getElementById('mx' + i).value.trim(); });
+  MONTH.holidays.forEach(function (x, i) { p.holidays[x.date] = { type: document.getElementById('ht' + i).value, night: document.getElementById('hn' + i).value }; });
+  google.script.run.withSuccessHandler(function () { alert('保存しました。'); load(); })
+    .withFailureHandler(function (e) { alert(e.message || e); }).api_saveMonth(K, p);
 }
 function gen() {
   if (!confirm('シフト案のタブを書き出します。同じ名前のタブがあれば作り直します。よろしいですか？')) return;
