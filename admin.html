@@ -43,6 +43,9 @@
   td:first-child, th:first-child { text-align: left; }
   .btn { width: 100%; margin-top: 12px; padding: 12px; font-size: 15px; font-weight: 700; border: 0; border-radius: 10px; background: #6d5a4b; color: #fff; }
   .note { font-size: 12px; color: #6b655e; margin-top: 6px; }
+  .kx { display: block; font-size: 11px; color: #6b655e; margin-top: 2px; }
+  .flow { margin: 0; padding-left: 1.3em; font-size: 13px; }
+  .flow li { margin: 6px 0; }
 </style>
 </head>
 <body>
@@ -52,14 +55,22 @@
 </header>
 <div class="wrap">
   <div class="kpi">
-    <div><b id="kLessons">-</b><span>レッスン本数</span></div>
+    <div><b id="kLessons">-</b><span>実施予定のレッスン（担当が決まっている本数）</span><span id="kLessons2" class="kx"></span></div>
     <div><b id="kPay">-</b><span>業務委託の報酬見込み</span></div>
     <div><b id="kJudge">-</b><span>要判断</span></div>
   </div>
   <div class="box"><h2>入力の状況</h2><div id="subs"></div></div>
   <div class="box"><h2>確認してほしいこと</h2><div id="issues"></div></div>
   <div class="box"><h2>シフト案</h2><div id="draft"></div></div>
-  <div class="box"><h2>本数と報酬</h2><table id="counts"></table></div>
+  <div class="box"><h2>本数と報酬</h2><table id="counts"></table>
+    <div class="note">報酬の見込み＝担当本数×1本あたりの単価（スタッフタブの「単価」、土日は「土日単価」がある人はその金額）。参加人数で変わる人（2,000円＋参加1名200円）は、これまでの平均参加人数で出した1本あたりの目安です。参加人数による増減、入会のインセンティブ、交通費、源泉徴収は入っていません。シフトを比べるための目安で、支払額は今までどおり報酬計算で決めます。</div></div>
+  <div class="box"><h2>これからの流れ（管理側の操作）</h2><ol class="flow">
+    <li><b>〜10日 23:59　入力の受付</b><br>未入力の人は上の「入力の状況」で分かります。締め切り前の知らせは、あやかさんがグループLINEで1通送ります（文案はClaudeが作ります。自動のLINE送信は今はオフ）。</li>
+    <li><b>11日　空き枠の募集を始める</b><br>この画面に「空き枠を確定して募集を始める」ボタンを付けます（1月11日までに用意）。押すと、空き枠がスタッフの入力画面に出て応募できるようになります。あやかさんはグループLINEで募集開始を知らせます。</li>
+    <li><b>〜12日 23:59　スタッフが応募</b><br>応募の状況はこの画面で見られるようにします。</li>
+    <li><b>13日ごろ　担当を決める</b><br>応募が1人ならその人、2人以上なら判断基準の点数で選んだ人が案に入ります（あやかさんが変えられます）。応募がない枠は、髙阪さん（はなまるの人手が足りる日）か休講を選びます。</li>
+    <li><b>そのあと</b><br>「この案をシートに書き出す」→大介さんが確認→hacomonoに登録→20日に公開（今までどおり）。</li>
+  </ol></div>
   <button class="btn" onclick="gen()">この案をシートに書き出す</button>
   <div class="note">「YYYY_M月シフト（案）」タブに、今のシフト表と同じ形で書き出します。hacomono への登録は今までどおり人が行います。</div>
 </div>
@@ -115,6 +126,7 @@ function draw(v) {
   document.getElementById('title').textContent = v.year + '年' + v.month + '月 シフト案（管理用）';
   document.getElementById('deadline').textContent = '入力の締め切り：' + v.deadlineText + (v.open ? '（受付中）' : '（締め切り済み）');
   document.getElementById('kLessons').textContent = d.totals.lessons + '本';
+  document.getElementById('kLessons2').textContent = 'ほかに空き枠 ' + (d.totals.open || 0) + '本・休講 ' + (d.totals.cancel || 0) + '本（全部で ' + (d.totals.slots || d.totals.lessons) + '枠）';
   document.getElementById('kPay').textContent = yen(d.contractorPay);
   document.getElementById('kJudge').textContent = d.issues.filter(function (x) { return x.level === '要判断'; }).length + '件';
 
@@ -138,15 +150,16 @@ function draw(v) {
     var ss = day.slots.filter(Boolean).map(function (s) {
       var t = s.start + ' ' + s.prog + (s.trial ? 'T' : '');
       if (s.status === '休講') return '<span class="s off">' + esc(t) + ' 休講</span>';
-      if (s.status === '空き') return '<span class="s none">' + esc(t) + ' 未定</span>';
+      if (s.status === '空き') return '<span class="s none">' + esc(t) + ' 空き' + (s.offBy ? '（' + esc(s.offBy) + '休み）' : '') + '</span>';
       return '<span class="s' + (s.status === '追加' ? ' add' : '') + '" style="background:' + esc(color[s.staff] || '#fff') + '">' + esc(t) + ' ' + esc(s.staff) + '</span>';
     }).join('');
     return '<div class="day">' + lab + '<div class="sl">' + (ss || '<span class="closed">枠なし</span>') + '</div></div>';
   }).join('');
 
-  document.getElementById('counts').innerHTML = '<tr><th>名前</th><th>本数</th><th>報酬</th></tr>' + v.staff.map(function (s) {
-    return '<tr><td><span class="chip" style="display:inline-block;vertical-align:-1px;background:' + esc(s.color) + '"></span> ' + esc(s.name) + '</td><td>' + s.count + '</td><td>' + (s.pay ? yen(s.pay) : '-') + '</td></tr>';
-  }).join('') + '<tr><th>業務委託 合計</th><th>' + d.contractorCount + '</th><th>' + yen(d.contractorPay) + '</th></tr>';
+  document.getElementById('counts').innerHTML = '<tr><th>名前</th><th>本数</th><th>1本</th><th>報酬</th></tr>' + v.staff.map(function (s) {
+    var r = s.contractor === false ? '-' : (Number(s.rate || 0).toLocaleString() + (s.rateWeekend ? '<br><span class="muted">土日 ' + Number(s.rateWeekend).toLocaleString() + '</span>' : ''));
+    return '<tr><td><span class="chip" style="display:inline-block;vertical-align:-1px;background:' + esc(s.color) + '"></span> ' + esc(s.name) + '</td><td>' + s.count + '</td><td>' + r + '</td><td>' + (s.pay ? yen(s.pay) : '-') + '</td></tr>';
+  }).join('') + '<tr><th>業務委託 合計</th><th>' + d.contractorCount + '</th><th></th><th>' + yen(d.contractorPay) + '</th></tr>';
 }
 function gen() {
   if (!confirm('シフト案のタブを書き出します。同じ名前のタブがあれば作り直します。よろしいですか？')) return;
