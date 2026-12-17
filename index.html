@@ -40,7 +40,9 @@
   .c.off { background: #b5523b; color: #fff; border-color: #b5523b; }
   .c.part { background: #f6d9cf; color: #8a2b2b; border-color: #e3a996; }
   .c.add { background: #2f6b3a; color: #fff; border-color: #2f6b3a; }
+  .c.need { background: #fff4e5; color: #7a4a00; border-color: #f0c27b; }
   .c.closed { color: #ccc; }
+  .hq { margin-top: 12px; font-size: 14px; font-weight: 700; }
   .c.blank { visibility: hidden; }
   .c:disabled { opacity: 1; }
   .legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; color: #6b655e; margin-top: 8px; }
@@ -63,6 +65,12 @@
   .done { text-align: center; padding: 28px 8px 8px; }
   .done .ok { font-size: 44px; line-height: 1; color: #2f6b3a; }
   .done h2 { font-size: 20px; margin: 10px 0 4px; }
+  .pick { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; margin-top: 8px; padding: 12px; border: 1px solid #d8d1c7; border-radius: 10px; background: #fff; font-size: 15px; font-family: inherit; color: #3b3632; }
+  .pick .mk { flex: 0 0 22px; height: 22px; border-radius: 6px; border: 2px solid #b9b0a6; text-align: center; line-height: 18px; font-size: 14px; color: #fff; }
+  .pick.on { border-color: #6d5a4b; background: #f6efe8; }
+  .pick.on .mk { background: #6d5a4b; border-color: #6d5a4b; }
+  .res { font-weight: 700; }
+  .res.yes { color: #2f6b3a; }
   /* 日を押したときに下から出る画面 */
   .shade { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: none; z-index: 10; }
   .sheet { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-radius: 16px 16px 0 0; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); display: none; z-index: 11; max-height: 85vh; overflow-y: auto; }
@@ -113,7 +121,7 @@
 // キー・名前・希望はこのファイルに書かない。キーは開いたURLの ?k= だけから読む。
 var EXEC_URL = 'https://script.google.com/macros/s/AKfycbx9rg2lWmREr8IAnHWstIWg01vM5JNVFvimNcz3kUh6dCooWDH8DpPrzPnBvUHVp9b-/exec';
 (function () {
-  var FNS = ['api_staffView', 'api_saveRequest', 'api_adminView', 'api_generate', 'api_saveMonth'];
+  var FNS = ['api_staffView', 'api_saveRequest', 'api_adminView', 'api_generate', 'api_saveMonth', 'api_startRecruit', 'api_saveApply', 'api_saveDecision'];
   function Runner(ok, ng) { this._ok = ok; this._ng = ng; }
   Runner.prototype.withSuccessHandler = function (f) { return new Runner(f, this._ng); };
   Runner.prototype.withFailureHandler = function (f) { return new Runner(this._ok, f); };
@@ -148,7 +156,9 @@ var EXEC_URL = 'https://script.google.com/macros/s/AKfycbx9rg2lWmREr8IAnHWstIWg0
 <script>
 var K = new URLSearchParams(location.search).get('k') || '';
 var V = null, step = 1, dirty = false, sentAt = '';
+var PH = 'input', APPLY = {}, APPLIED = false;  // 段階と、空き枠の応募（枠のキー -> true）
 var OFF = {};   // 日付 -> { '開始-終了': true }  休むレッスン
+var HOL = {};   // 祝日の答え：日付 -> { 午前: 平日型|土日型|入れない, 午後: 入れる|入れない, 夜: 入れる|入れない }
 var EXTRA = '';  // 追加で出られる日時（自由記述）
 var NOTE = '';
 var WDS = ['日', '月', '火', '水', '木', '金', '土'];
@@ -170,6 +180,7 @@ function load() {
     V = v;
     document.getElementById('title').textContent = v.name + 'さんの ' + v.month + '月シフト希望';
     var dl = document.getElementById('deadline');
+    PH = v.phase || (v.open ? 'input' : 'wait');
     dl.innerHTML = '<div class="l">' + v.month + '月分のシフト希望　入力の締め切り</div><div class="v">' + esc(v.deadlineText) + '</div>';
     if (!v.open) dl.className = 'dl closed';
     if (v.submittedAt) setSent(v.submittedAt);
@@ -185,9 +196,27 @@ function load() {
         var fits = only.some(function (r) { return toMin(r.start) <= toMin(l.start) && toMin(l.end) <= toMin(r.end); });
         if (off || (only.length && !fits)) { OFF[p.date] = OFF[p.date] || {}; OFF[p.date][key(l)] = true; }
       });
+      if (p.hol) {
+        // 祝日は「休むレッスン」ではなく、時間帯ごとの答えで入力する
+        delete OFF[p.date];
+        reqs.filter(function (r) { return r.type === '祝日'; }).forEach(function (r) { HOL[p.date] = HOL[p.date] || {}; HOL[p.date][r.start] = r.answer; });
+        if (off && !HOL[p.date]) { HOL[p.date] = {}; p.hol.bands.forEach(function (b) { HOL[p.date][b.band] = '入れない'; }); }
+      }
     });
     if (!v.open) document.getElementById('locked').style.display = 'block';
+    if (PH === 'wait') document.getElementById('locked').textContent = '希望の受付は終わりました。ありがとうございました。担当が決まっていない枠は、11日にこのページでお知らせします。';
     step = (v.submittedAt || !v.open) ? 4 : 1;
+    if ((PH === 'apply' || PH === 'closed') && v.recruit) {
+      APPLY = {}; v.recruit.slots.forEach(function (r) { if (r.applied) APPLY[r.key] = true; });
+      APPLIED = v.recruit.applied > 0;
+      document.getElementById('title').textContent = v.name + 'さんの ' + v.month + '月 空き枠の応募';
+      document.getElementById('locked').style.display = 'none';
+      dl.className = PH === 'apply' ? 'dl' : 'dl closed';
+      dl.innerHTML = '<div class="l">' + v.month + '月分の空き枠　応募の締め切り</div><div class="v">' + esc(v.applyDeadlineText) + '</div>';
+      var stt = document.getElementById('status');
+      stt.textContent = APPLIED ? '応募済み' : (PH === 'apply' ? 'まだ応募していません' : '応募なし'); stt.className = APPLIED ? 'status done' : 'status';
+      step = 5;
+    }
     render();
   }).withFailureHandler(showErr).api_staffView(K);
 }
@@ -198,15 +227,17 @@ function setSent(at) { sentAt = at; var st = document.getElementById('status'); 
 function render() {
   var s = document.getElementById('steps').children;
   for (var i = 0; i < 3; i++) s[i].className = (i + 1 === step) ? 'on' : (i + 1 < step ? 'past' : '');
-  document.getElementById('steps').style.display = step === 4 ? 'none' : 'flex';
+  document.getElementById('steps').style.display = step >= 4 ? 'none' : 'flex';
   var m = document.getElementById('main'), bar = document.getElementById('bar');
   if (step === 1) {
-    var mineDays = V.plan.filter(function (p) { return p.mine.length && !p.isClosed; }).length;
+    var mineDays = V.plan.filter(function (p) { return (p.mine.length || p.hol) && !p.isClosed; }).length;
+    var hols = V.plan.filter(function (p) { return p.hol; });
     m.innerHTML = '<div class="q">休みたい日をタップ</div>'
       + '<div class="hint">色の付いた日が、いつもの担当の日です。休みがなければ、そのまま「次へ」で大丈夫です。</div>'
+      + (hols.length ? '<div class="list" style="border-color:#f0c27b;background:#fffaf2"><b>祝日の出方を選んでください</b><div class="sub">' + hols.map(dlabel).join('・') + 'は祝日です。黄色の日をタップして、入れるかどうかを選んでください（土日型の時間でも選べます）。</div></div>' : '')
       + (mineDays ? calendar(1) + '<div class="legend"><span><i style="background:#f1ece6;border:1px solid #e2d9ce"></i>出る</span><span><i style="background:#b5523b"></i>休み</span><span><i style="background:#f6d9cf"></i>一部だけ休み</span></div>' + listOff()
         : '<div class="list none">' + V.month + '月は、いつもの担当がありません。「次へ」に進んでください。</div>');
-    bar.innerHTML = '<button class="next" onclick="go(2)">次へ</button>';
+    bar.innerHTML = '<button class="next" onclick="next1()">次へ</button>';
   } else if (step === 2) {
     m.innerHTML = '<div class="q">ほかに出られる日はありますか？</div>'
       + '<div class="hint">いつもの担当のほかに出られる日と時間があれば書いてください。なければ空のまま「次へ」で大丈夫です。</div>'
@@ -219,19 +250,89 @@ function render() {
       + summaryLists(false)
       + '<div class="list"><h3>本部への連絡（なくても大丈夫です）</h3><div class="sub" style="margin-bottom:6px">未確定の予定、来月以降の担当変更の希望などがあれば書いてください。</div><textarea id="note" oninput="NOTE=this.value;dirty=true">' + esc(NOTE) + '</textarea></div>';
     bar.innerHTML = '<button class="back" onclick="go(2)">戻る</button><button class="next" id="send" onclick="save()"' + (V.open ? '' : ' disabled') + '>この内容で送る</button>';
-  } else {
+  } else if (step === 4) {
     m.innerHTML = (sentAt ? '<div class="done"><div class="ok">✓</div><h2>送信できました</h2><div class="sub">' + esc(sentAt) + ' に受け付けました。' + (V.open ? '<br>締め切り（' + esc(V.deadlineText) + '）までは何度でも直せます。<br>直して送り直すと、前に送った内容と入れ替わります。' : '') + '</div></div>'
       : '<div class="done"><h2>入力はありません</h2></div>')
       + summaryLists(true);
-    bar.innerHTML = V.open ? '<button class="next" onclick="go(1)">内容を直す</button>' : '';
+    bar.innerHTML = V.open ? '<button class="next" onclick="go(1)">内容を直す</button>'
+      : (V.recruit && (PH === 'apply' || PH === 'closed') ? '<button class="next" onclick="go(5)">空き枠の応募に戻る</button>' : '');
+  } else if (step === 5) {
+    renderRecruit(m, bar);
+  } else if (step === 6) {
+    m.innerHTML = '<div class="done"><div class="ok">✓</div><h2>' + (count(APPLY) ? '応募できました' : '応募を取り下げました') + '</h2><div class="sub">' + (count(APPLY) ? 'ありがとうございます。' : '') + '締め切り（' + esc(V.applyDeadlineText) + '）までは何度でも直せます。<br>13日ごろに決まり、本部からお知らせします。</div></div>'
+      + appliedList();
+    bar.innerHTML = '<button class="next" onclick="go(5)">応募を直す</button>';
   }
   window.scrollTo(0, 0);
 }
 function go(n) { step = n; render(); }
+function holLeft() {
+  return V.plan.filter(function (p) { return p.hol && p.hol.bands.some(function (b) { return !(HOL[p.date] || {})[b.band]; }); });
+}
+function next1() {
+  var left = holLeft();
+  if (left.length && V.open) { showErr(left.map(dlabel).join('・') + '（祝日）の出方を選んでください。黄色の日をタップすると選べます。'); return; }
+  document.getElementById('msg').className = 'msg'; document.getElementById('msg').textContent = '';
+  go(2);
+}
+var HOL_OPT = { '午前': ['平日型', '土日型', 'どちらも', '入れない'], '午後': ['入れる', '入れない'], '夜': ['入れる', '入れない'] };
+function holTimes(ls) { return ls.map(function (l) { return hm(l.start); }).join('・'); }
+function holOptText(p, b, a) {
+  if (a === '平日型') return '平日型で入れる（' + holTimes(b.lessons) + '）';
+  if (a === '土日型') return '土日型で入れる（' + holTimes(p.hol.sat) + '）';
+  if (a === 'どちらも') return 'どちらの型でも入れる（平日型・土日型どちらも可能）';
+  if (a === '入れる') return '入れる（' + holTimes(b.lessons) + '）';
+  return '入れない';
+}
+function listHol() {
+  var hs = V.plan.filter(function (p) { return p.hol; });
+  if (!hs.length) return '';
+  return '<div class="list"><h3>祝日の出方</h3>' + hs.map(function (p) {
+    return '<div class="item"><b>' + dlabel(p) + '・祝</b>　' + p.hol.bands.map(function (b) { var a = (HOL[p.date] || {})[b.band]; return b.band + '：' + (a ? esc(holOptText(p, b, a)) : '<span style="color:#a33">まだ選んでいません</span>'); }).join('　') + '</div>';
+  }).join('') + '</div>';
+}
+
+/* ---------- 空き枠の応募（11日〜） ---------- */
+function appliedList() {
+  var mine = V.recruit.slots.filter(function (r) { return APPLY[r.key]; });
+  return '<div class="list"><h3>応募した枠</h3>' + (mine.length ? mine.map(function (r) { return '<div class="item">' + esc(r.label) + '</div>'; }).join('') : '<div class="none">なし</div>') + '</div>';
+}
+function renderRecruit(m, bar) {
+  var R = V.recruit;
+  var res = (R.results || []).length ? '<div class="list"><h3>決まったこと</h3>' + R.results.map(function (r) { return '<div class="item">' + esc(r.label) + '<br><span class="res' + (r.result === 'あなたに決まりました' ? ' yes' : '') + '">' + esc(r.result) + '</span></div>'; }).join('') + '</div>' : '';
+  var back = '<div class="hint" style="margin-top:14px"><a href="#" onclick="go(4);return false">送った休みの希望を見る</a></div>';
+  if (PH === 'closed') {
+    m.innerHTML = '<div class="q">応募は締め切りました</div>'
+      + '<div class="hint">ご協力ありがとうございました。' + (res ? '' : '13日ごろに決まり、本部からお知らせします。') + '</div>'
+      + res + appliedList() + back;
+    bar.innerHTML = '';
+    return;
+  }
+  m.innerHTML = '<div class="q">出られる枠をタップ</div>'
+    + '<div class="hint">担当が決まっていない枠です。出られる枠を選んで「この内容で応募する」を押してください。いくつ選んでも大丈夫です。応募が重なったときは、お知らせしている基準で本部が決めます。</div>'
+    + (R.slots.length ? R.slots.map(function (r) {
+        return '<button class="pick' + (APPLY[r.key] ? ' on' : '') + '" onclick="togApply(\'' + r.key + '\')"><span class="mk">' + (APPLY[r.key] ? '✓' : '') + '</span><span>' + esc(r.label) + '</span></button>';
+      }).join('') : '<div class="list none">いま応募できる枠はありません（ご自身のレッスンと重なる枠・休みの日は出していません）。</div>')
+    + res + back;
+  bar.innerHTML = R.slots.length ? '<button class="next" id="sendApply" onclick="saveApply()">この内容で応募する（' + count(APPLY) + '枠）</button>' : '';
+}
+function togApply(k) { APPLY[k] = !APPLY[k]; dirty = true; render(); }
+function saveApply() {
+  var b = document.getElementById('sendApply');
+  b.disabled = true; b.textContent = '送っています…';
+  var keys = Object.keys(APPLY).filter(function (k) { return APPLY[k]; });
+  google.script.run.withSuccessHandler(function () {
+    dirty = false; APPLIED = keys.length > 0;
+    var stt = document.getElementById('status'); stt.textContent = APPLIED ? '応募済み' : 'まだ応募していません'; stt.className = APPLIED ? 'status done' : 'status';
+    step = 6; render();
+  }).withFailureHandler(function (e) {
+    b.disabled = false; b.textContent = 'この内容で応募する'; showErr(e);
+  }).api_saveApply(K, { slots: keys });
+}
 
 function summaryLists(withNote) {
   var nOff = offDays(), ex = EXTRA.trim();
-  return (nOff ? listOff() : '<div class="list big">休みなし・いつもどおり出られます</div>')
+  return (nOff ? listOff() : '<div class="list big">' + (V.plan.some(function (p) { return p.hol; }) ? '祝日のほかは休みなし・いつもどおり出られます' : '休みなし・いつもどおり出られます') + '</div>') + listHol()
     + '<div class="list"><h3>追加で出られる日時</h3>' + (ex ? esc(ex).replace(/\n/g, '<br>') : '<div class="none">なし</div>') + '</div>'
     + (withNote && NOTE ? '<div class="list"><h3>本部への連絡</h3>' + esc(NOTE).replace(/\n/g, '<br>') + '</div>' : '');
 }
@@ -245,6 +346,15 @@ function calendar(mode) {
     var nOff = count(OFF[p.date]);
     var dayOff = p.mine.length && nOff >= p.mine.length;
     if (p.isClosed) { note = '休館'; cls += ' closed'; }
+    else if (mode === 1 && p.hol) {
+      can = true; cls += ' can';
+      var hv = HOL[p.date] || {}, bs = p.hol.bands;
+      var nNo = bs.filter(function (b) { return hv[b.band] === '入れない'; }).length;
+      if (bs.some(function (b) { return !hv[b.band]; })) { cls += ' need'; note = '祝日 選ぶ'; }
+      else if (nNo === bs.length) { cls += ' off'; note = '入れない'; }
+      else if (nNo) { cls += ' part'; note = '一部入れない'; }
+      else note = hv['午前'] === '土日型' ? '土日型' : hv['午前'] === 'どちらも' ? 'どちらも可' : '入れる';
+    }
     else if (mode === 1) {
       if (p.mine.length) {
         can = true; cls += ' can';
@@ -254,7 +364,7 @@ function calendar(mode) {
       }
     }
     if (p.isHoliday) cls += ' hol';
-    h += '<button class="' + cls + '"' + (can && V.open ? ' onclick="openDay(\'' + p.date + '\',' + mode + ')"' : ' disabled') + '><span class="d">' + p.d + '</span><span class="n">' + note + '</span></button>';
+    h += '<button class="' + cls + '"' + (can && V.open ? ' onclick="openDay(\'' + p.date + '\',' + (p.hol ? 2 : mode) + ')"' : ' disabled') + '><span class="d">' + p.d + '</span><span class="n">' + note + '</span></button>';
   });
   return h + '</div></div>';
 }
@@ -284,8 +394,21 @@ function drawSheet() {
       }).join('')
       + '<div class="sb">' + (count(o) >= p.mine.length ? '<button class="all g" onclick="setAll(false)">全部出る</button>' : '<button class="all" onclick="setAll(true)">この日は全部休み</button>') + '<button class="ok" onclick="closeSheet()">決定</button></div>';
   }
+  if (CUR.mode === 2) {
+    var hv = HOL[p.date] = HOL[p.date] || {};
+    h = '<h2>' + dlabel(p) + '・祝日</h2><div class="sub">いつもの' + esc(p.wd) + '曜の担当です。祝日に入れるかどうかを選んでください。入れない枠は、11日にほかのスタッフに募集します。</div>'
+      + p.hol.bands.map(function (b) {
+        return '<div class="hq">' + b.band + '（いつもは ' + esc(holTimes(b.lessons)) + '）</div>'
+          + HOL_OPT[b.band].map(function (a) {
+            var on = hv[b.band] === a;
+            return '<button class="pick' + (on ? ' on' : '') + '" onclick="setHol(\'' + b.band + '\',\'' + a + '\')"><span class="mk">' + (on ? '✓' : '') + '</span><span>' + esc(holOptText(p, b, a)) + '</span></button>';
+          }).join('');
+      }).join('')
+      + '<div class="sb"><button class="ok" onclick="closeSheet()">決定</button></div>';
+  }
   document.getElementById('sheet').innerHTML = h;
 }
+function setHol(band, a) { HOL[CUR.date] = HOL[CUR.date] || {}; HOL[CUR.date][band] = a; dirty = true; drawSheet(); }
 function tog(k) {
   var box = OFF;
   box[CUR.date] = box[CUR.date] || {};
@@ -303,6 +426,11 @@ function setAll(on) {
 function collect() {
   var out = [];
   V.plan.forEach(function (p) {
+    if (p.hol) {
+      var hv = HOL[p.date] || {};
+      p.hol.bands.forEach(function (b) { if (hv[b.band]) out.push({ date: p.date, type: '祝日', band: b.band, answer: hv[b.band] }); });
+      return;
+    }
     var o = OFF[p.date] || {}, nOff = count(o);
     var dayOff = p.mine.length && nOff >= p.mine.length;
     if (dayOff) { out.push({ date: p.date, type: '休み' }); return; }

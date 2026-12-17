@@ -51,6 +51,14 @@
   .set label { display: block; font-weight: 700; margin-bottom: 4px; }
   .set select, .set input { font-size: 15px; padding: 6px 8px; border: 1px solid #cfc7bd; border-radius: 6px; background: #fff; margin-right: 6px; }
   .set input { width: 80px; }
+  .btn2:disabled { background: #c9c0b6; }
+  .rc { padding: 8px 0; border-bottom: 1px solid #f0ebe4; font-size: 13px; }
+  .rc:last-of-type { border-bottom: 0; }
+  .rc b { display: block; }
+  .rc select { font-size: 15px; padding: 6px 8px; border: 1px solid #cfc7bd; border-radius: 6px; background: #fff; margin-top: 4px; max-width: 100%; }
+  .rc .ap { color: #4a4540; margin-top: 2px; }
+  textarea.line { width: 100%; height: 220px; font-size: 13px; font-family: inherit; padding: 8px; border: 1px solid #cfc7bd; border-radius: 6px; margin-top: 6px; }
+  .btn3 { margin-top: 6px; padding: 8px 12px; font-size: 13px; border: 1px solid #cfc7bd; border-radius: 8px; background: #fff; color: #4a4540; }
   .btn2 { width: 100%; margin-top: 10px; padding: 10px; font-size: 14px; font-weight: 700; border: 0; border-radius: 8px; background: #8a7666; color: #fff; }
 </style>
 </head>
@@ -66,17 +74,18 @@
     <div><b id="kJudge">-</b><span>要判断</span></div>
   </div>
   <div class="box"><h2>入力の状況</h2><div id="subs"></div></div>
+  <div class="box"><h2>空き枠の募集</h2><div id="recruit"></div></div>
   <div class="box"><h2>確認してほしいこと</h2><div id="issues"></div></div>
   <div class="box"><h2>この月の設定</h2><div id="month"></div>
     <button class="btn2" onclick="saveMonth()">この月の設定を保存する</button>
-    <div class="note">保存すると、シフト案とスタッフの入力画面に出る担当がすぐ変わります。祝日の土日型の午前の枠は担当を決めず空き枠にします（担当できる人を確かめて確定してください）。平日型は、その曜日のいつもの型です。</div></div>
+    <div class="note">保存すると、シフト案とスタッフの入力画面に出る担当がすぐ変わります。祝日は、いつもの曜日の担当コーチがシフト希望の入力で「平日型で入れる・土日型で入れる・どちらの型でも入れる・入れない」（午後・夜は「入れる・入れない」）を選びます。「コーチの答えで決める」のままなら、午前の担当コーチの答えで型が決まり、入れない枠は空き枠になって11日に募集します。午前の担当が「どちらでも入れる」と答えた日は、ほかのコーチの入り具合や空き枠を見て、ここで型を選んでください。ここで土日型・平日型を選ぶと、コーチの答えより優先します。</div></div>
   <div class="box"><h2>シフト案</h2><div id="draft"></div></div>
   <div class="box"><h2>本数と報酬</h2><table id="counts"></table>
-    <div class="note">報酬の見込み＝担当本数×1本あたりの単価（スタッフタブの「単価」、土日は「土日単価」がある人はその金額）。参加人数で変わる人（2,000円＋参加1名200円）は、これまでの平均参加人数で出した1本あたりの目安です。参加人数による増減、入会のインセンティブ、源泉徴収は入っていません。交通費は報酬とは別に、担当のある日数×1日あたりの交通費（スタッフタブの「交通費（1日）」）で出しています。固定枠＝その月の型どおりの本数で、最低本数として使います（休み希望で減った分は警告しません）。シフトを比べるための目安で、支払額は今までどおり報酬計算で決めます。</div></div>
+    <div class="note">報酬の見込み＝担当本数×1本あたりの単価（スタッフタブの「単価」、土日は「土日単価」がある人はその金額）。「1本」の列は、この月に実際に使う単価です（土日だけ担当の人は土日単価）。参加人数で変わる人（2,000円＋参加1名200円）は、これまでの平均参加人数で出した1本あたりの目安です。参加人数による増減、入会のインセンティブ、源泉徴収は入っていません。交通費は報酬とは別に、担当のある日数×1日あたりの交通費（スタッフタブの「交通費（1日）」）で出しています。固定枠＝その月の型どおりの本数で、最低本数として使います（休み希望で減った分は警告しません）。シフトを比べるための目安で、支払額は今までどおり報酬計算で決めます。</div></div>
   <div class="box"><h2>これからの流れ（管理側の操作）</h2><ol class="flow">
     <li><b>〜10日 23:59　入力の受付</b><br>未入力の人は上の「入力の状況」で分かります。締め切り前の知らせは、あやかさんがグループLINEで1通送ります（文案はClaudeが作ります。自動のLINE送信は今はオフ）。</li>
-    <li><b>11日　空き枠の募集を始める</b><br>この画面に「空き枠を確定して募集を始める」ボタンを付けます（1月11日までに用意）。押すと、空き枠がスタッフの入力画面に出て応募できるようになります。あやかさんはグループLINEで募集開始を知らせます。</li>
-    <li><b>〜12日 23:59　スタッフが応募</b><br>応募の状況はこの画面で見られるようにします。</li>
+    <li><b>11日　空き枠の募集を始める</b><br>上の「空き枠の募集」の「空き枠を確定して募集を始める」を押します。空き枠がスタッフの入力画面に出て、応募できるようになります。グループLINEの文案が出るので、あやかさんがコピーして送ります（この画面からは送りません）。</li>
+    <li><b>〜12日 23:59　スタッフが応募</b><br>応募の状況は「空き枠の募集」で見られます。スタッフの画面には、ほかの人の応募は出ません。</li>
     <li><b>13日ごろ　担当を決める</b><br>応募が1人ならその人、2人以上なら判断基準の点数で選んだ人が案に入ります（あやかさんが変えられます）。応募がない枠は、髙阪さん（はなまるの人手が足りる日）か休講を選びます。</li>
     <li><b>そのあと</b><br>「この案をシートに書き出す」→大介さんが確認→hacomonoに登録→20日に公開（今までどおり）。</li>
   </ol></div>
@@ -89,7 +98,7 @@
 // キー・名前・希望はこのファイルに書かない。キーは開いたURLの ?k= だけから読む。
 var EXEC_URL = 'https://script.google.com/macros/s/AKfycbx9rg2lWmREr8IAnHWstIWg01vM5JNVFvimNcz3kUh6dCooWDH8DpPrzPnBvUHVp9b-/exec';
 (function () {
-  var FNS = ['api_staffView', 'api_saveRequest', 'api_adminView', 'api_generate', 'api_saveMonth'];
+  var FNS = ['api_staffView', 'api_saveRequest', 'api_adminView', 'api_generate', 'api_saveMonth', 'api_startRecruit', 'api_saveApply', 'api_saveDecision'];
   function Runner(ok, ng) { this._ok = ok; this._ng = ng; }
   Runner.prototype.withSuccessHandler = function (f) { return new Runner(f, this._ng); };
   Runner.prototype.withFailureHandler = function (f) { return new Runner(this._ok, f); };
@@ -139,6 +148,7 @@ function draw(v) {
   document.getElementById('kPay').textContent = yen(d.contractorPay);
   document.getElementById('kTravel').textContent = '別に交通費 ' + yen(d.contractorTravel || 0);
   drawMonth(v.monthSettings || { maxes: [], holidays: [] });
+  drawRecruit(v);
   document.getElementById('kJudge').textContent = d.issues.filter(function (x) { return x.level === '要判断'; }).length + '件';
 
   var done = v.staff.filter(function (s) { return s.inputRequired && s.submittedAt; }).length;
@@ -168,11 +178,79 @@ function draw(v) {
   }).join('');
 
   document.getElementById('counts').innerHTML = '<tr><th>名前</th><th>本数</th><th>固定枠</th><th>1本</th><th>報酬</th><th>交通費</th></tr>' + v.staff.map(function (s) {
-    var r = s.contractor === false ? '-' : (Number(s.rate || 0).toLocaleString() + (s.rateWeekend ? '<br><span class="muted">土日 ' + Number(s.rateWeekend).toLocaleString() + '</span>' : ''));
+    // 単価はこの月に実際に使う金額を出す（土日だけの人は土日単価だけ。あやかさん 2026-12-17）
+    var rw = s.rateWeekend !== '' && s.rateWeekend !== null && s.rateWeekend !== undefined;
+    var r = s.contractor === false ? '-'
+      : !rw ? Number(s.rate || 0).toLocaleString()
+      : (s.weekendCount && !s.weekdayCount) ? Number(s.rateWeekend).toLocaleString() + '<br><span class="muted">土日</span>'
+      : (s.weekdayCount && !s.weekendCount) ? Number(s.rate || 0).toLocaleString() + '<br><span class="muted">平日</span>'
+      : '平日 ' + Number(s.rate || 0).toLocaleString() + '<br>土日 ' + Number(s.rateWeekend).toLocaleString();
     var tv = s.travel ? yen(s.travel) + '<br><span class="muted">' + s.workDays + '日×' + Number(s.travelPerDay).toLocaleString() + '</span>' : '-';
     var fx = s.fixed + (s.lostOwn ? '<br><span class="muted">休み希望 −' + s.lostOwn + '</span>' : '');
     return '<tr><td><span class="chip" style="display:inline-block;vertical-align:-1px;background:' + esc(s.color) + '"></span> ' + esc(s.name) + '</td><td>' + s.count + '</td><td>' + fx + '</td><td>' + r + '</td><td>' + (s.pay ? yen(s.pay) : '-') + '</td><td>' + tv + '</td></tr>';
   }).join('') + '<tr><th>業務委託 合計</th><th>' + d.contractorCount + '</th><th></th><th></th><th>' + yen(d.contractorPay) + '</th><th>' + yen(d.contractorTravel || 0) + '</th></tr>';
+}
+var PROGN = { BC: 'Basic', BA: 'Back＆Arms', CB: 'Core Beauty', HL: 'Hip＆Leg', PL: 'Personal' };
+function progText(p) { var t = /T$/.test(p); var b = t ? p.slice(0, -1) : p; return (PROGN[b] || b) + (t ? '（体験可）' : ''); }
+function slotText(r) { var p = r.date.split('-'); var wd = '日月火水木金土'.charAt(new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).getUTCDay()); return Number(p[1]) + '/' + Number(p[2]) + '（' + wd + '）' + r.start + '-' + r.end + ' ' + progText(r.prog); }
+var REC = null;
+function drawRecruit(v) {
+  var R = v.recruit || { phase: v.open ? 'input' : 'wait', slots: [] };
+  REC = R;
+  var el = document.getElementById('recruit');
+  var open = v.draft.totals.open || 0;
+  if (R.phase === 'input') {
+    el.innerHTML = '<div class="sub">希望の受付中です。締め切り（' + esc(v.deadlineText) + '）のあと、ここから空き枠の募集を始められます。いま空き枠は ' + open + '枠です。</div>'
+      + '<button class="btn2" disabled>空き枠を確定して募集を始める</button>';
+    return;
+  }
+  if (R.phase === 'wait') {
+    el.innerHTML = '<div class="sub">希望の受付が終わりました。いまの空き枠は ' + open + '枠です。シフト案と「この月の設定」を確かめてから押してください。押すと空き枠がスタッフの入力画面に出て、応募の受付（' + esc(R.applyDeadlineText) + 'まで）が始まります。スタッフへの連絡は、あとで出る文案をあやかさんが送ります。</div>'
+      + '<button class="btn2" onclick="startRecruit(false)"' + (open ? '' : ' disabled') + '>空き枠を確定して募集を始める（' + open + '枠）</button>';
+    return;
+  }
+  var st = R.phase === 'apply' ? '応募の受付中（' + esc(R.applyDeadlineText) + 'まで）' : '応募は締め切りました（' + esc(R.applyDeadlineText) + '）';
+  var line = v.month + '月分のシフト希望のご入力、ありがとうございました。\n\n担当が決まっていない枠が' + R.slots.length + '枠あります。\n出られる方は、シフト希望を入力したページ（いつものご自身のURL）から応募していただけると、とても助かります。\n\n応募の締め切り：' + R.applyDeadlineText + '\n\n' + R.slots.map(function (r) { return '・' + slotText(r); }).join('\n')
+    + '\n\n応募が重なったときは、お伝えしている基準で決めさせていただき、13日ごろにお知らせします。\nお忙しいところ恐れ入りますが、どうぞよろしくお願いいたします。';
+  var hm = R.hanamaruPriority || [];
+  var rows = R.slots.map(function (r, i) {
+    var cur = r.decision || (r.ranked[0] || '');
+    var opts = [['', '未定']];
+    r.ranked.forEach(function (n, j) { opts.push([n, n + (j === 0 ? '（おすすめ・応募）' : '（応募）')]); });
+    r.applicants.forEach(function (n) { if (r.ranked.indexOf(n) < 0) opts.push([n, n + '（応募・条件に合わない）']); });
+    (r.hmSuggest || []).forEach(function (h) { if (opts.every(function (o) { return o[0] !== h.name; })) opts.push([h.name, h.name + (h.ok ? '（入れます）' : '（' + h.why + '）')]); });
+    hm.forEach(function (n) { if (opts.every(function (o) { return o[0] !== n; })) opts.push([n, n]); });
+    opts.push(['休講', '休講にする']);
+    var ap = r.applicants.length ? '応募 ' + r.applicants.length + '人：' + r.applicants.map(esc).join('・') + (r.ranked.length > 1 ? '（基準の順：' + r.ranked.map(esc).join(' ＞ ') + '）' : '') : '<span class="ng">応募なし</span>';
+    return '<div class="rc"><b>' + esc(slotText(r)) + (r.offBy ? '<span class="muted">（' + esc(r.offBy) + 'さん休み）</span>' : '') + (r.decision ? ' <span class="ok">決定済み</span>' : '') + '</b><div class="ap">' + ap + '</div>'
+      + '<select id="rd' + i + '">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === cur ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></div>';
+  }).join('');
+  el.innerHTML = '<div class="sub">' + st + '。募集開始 ' + esc(R.startedAt) + '・空き枠 ' + R.slots.length + '枠・応募 ' + R.applyCount + '件（' + (R.applyNames.length ? R.applyNames.map(esc).join('・') : 'まだなし') + '）</div>'
+    + '<div class="set"><label>グループLINEの文案（あやかさんがコピーして送ります）</label><textarea class="line" id="lineText">' + esc(line) + '</textarea><button class="btn3" onclick="copyLine()">文案をコピー</button></div>'
+    + '<div class="set"><label>担当を決める</label><div class="note">最初は、応募した人の中で基準の点数がいちばん高い人（おすすめ）を選んでいます。応募がない枠は、髙阪さん（はなまるの人手が足りる日）か休講を選んでください。「この内容で決定する」を押すまで決まりません。決まった結果は、応募した人の画面に出ます。</div></div>'
+    + (rows || '<div class="muted">空き枠はありません</div>')
+    + (R.slots.length ? '<button class="btn2" onclick="saveDecision()">この内容で決定する</button>' : '')
+    + '<button class="btn3" style="margin-top:12px" onclick="startRecruit(true)">空き枠を確定し直す</button><div class="note">「この月の設定」や型を直して空き枠が変わったときだけ使います。同じ枠への応募と決定は残ります。</div>';
+}
+function copyLine() {
+  var t = document.getElementById('lineText');
+  function done() { alert('コピーしました。グループLINEに貼り付けて送ってください。'); }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t.value).then(done, function () { t.select(); document.execCommand('copy'); done(); });
+  else { t.select(); document.execCommand('copy'); done(); }
+}
+function startRecruit(again) {
+  if (!confirm(again ? '今のシフト案で空き枠を作り直します。よろしいですか？' : '今のシフト案の空き枠で募集を始めます。スタッフの入力画面に空き枠が出ます（LINEは送りません）。よろしいですか？')) return;
+  google.script.run.withSuccessHandler(function (r) { alert('空き枠 ' + r.slots.length + '枠で募集を' + (again ? '作り直しました' : '始めました') + '。'); load(); })
+    .withFailureHandler(function (e) { alert(e.message || e); }).api_startRecruit(K);
+}
+function saveDecision() {
+  if (!REC) return;
+  var p = { decisions: {} };
+  REC.slots.forEach(function (r, i) { p.decisions[r.key] = document.getElementById('rd' + i).value; });
+  var n = Object.keys(p.decisions).filter(function (k) { return p.decisions[k]; }).length;
+  if (!confirm(n + '枠の担当を決定します。応募した人の画面に結果が出ます。よろしいですか？')) return;
+  google.script.run.withSuccessHandler(function (r) { alert(r.saved + '枠を決定しました。'); load(); })
+    .withFailureHandler(function (e) { alert(e.message || e); }).api_saveDecision(K, p);
 }
 var MONTH = null;
 function drawMonth(ms) {
@@ -183,9 +261,12 @@ function drawMonth(ms) {
   }).join('');
   h += ms.holidays.map(function (x, i) {
     function opt(v, t, cur) { return '<option value="' + v + '"' + (v === cur ? ' selected' : '') + '>' + t + '</option>'; }
-    return '<div class="set"><label>' + Number(x.date.slice(5, 7)) + '/' + x.d + '（' + esc(x.wd) + '・祝）の型' + (x.type ? '' : '　<span class="ng">未選択</span>') + '</label>'
-      + '<select id="ht' + i + '">' + opt('', '選んでいない', x.type) + opt('土日型', '土日型（午前 9:00・10:15・11:30）', x.type) + opt('平日型', '平日型（いつもの' + esc(x.wd) + '曜の型）', x.type) + '</select>'
-      + '<select id="hn' + i + '">' + opt('あり', '夜の枠あり', x.night) + opt('なし', '夜の枠なし', x.night) + '</select></div>';
+    var ans = (x.answers || []).map(function (a) { return esc(a.name) + 'さん（' + a.band + '）：' + (a.answer === 'どちらも' ? '<b style="color:#0a7">どちらも可能（平日型・土日型）</b>' : a.answer ? esc(a.answer) : a.noInput ? '入力なし（いつもどおり入れています）' : '<span class="ng">まだ</span>'); }).join('<br>');
+    var now = x.effType ? '今は' + esc(x.effType) + (x.by === 'admin' ? '（ここで選んだ型）' : '（コーチの答え）') : x.why === 'either' ? '<span class="ng">型を選んでください（どちらも可能の答えあり）</span>' : '<span class="ng">型が決まっていません</span>';
+    return '<div class="set"><label>' + Number(x.date.slice(5, 7)) + '/' + x.d + '（' + esc(x.wd) + '・祝）　' + now + '</label>'
+      + (ans ? '<div class="note" style="margin:0 0 6px">担当コーチの答え<br>' + ans + '</div>' : '')
+      + '<select id="ht' + i + '">' + opt('', 'コーチの答えで決める', x.type) + opt('土日型', '土日型に決める（午前 9:00・10:15・11:30）', x.type) + opt('平日型', '平日型に決める（いつもの' + esc(x.wd) + '曜の型）', x.type) + '</select>'
+      + '<select id="hn' + i + '">' + opt('あり', '夜の枠を出す', x.night) + opt('なし', '夜の枠を出さない', x.night) + '</select></div>';
   }).join('');
   document.getElementById('month').innerHTML = h || '<div class="muted">この月に設定することはありません</div>';
 }
